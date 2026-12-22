@@ -107,8 +107,9 @@ function fitTune(t, meter) {
   return { c, on };
 }
 function tuneNotes(t) { // [{i, len, d}] in cells
-  const out = []; t.c.forEach((d, i) => { if (t.on[i] || !out.length) out.push({ i, len: 1, d }); else out[out.length - 1].len++; }); return out;
+  const out = []; let open = false; t.c.forEach((d, i) => { if (d === null || d === undefined) { open = false; return; } if (t.on[i] || !open) { out.push({ i, len: 1, d }); open = true; } else out[out.length - 1].len++; }); return out; // null = silence
 }
+const emptyTune = meter => ({ c: Array(cells(meter)).fill(null), on: Array(cells(meter)).fill(0) });
 function randomTune(meter, rnd = Math.random) {
   const rs = Object.keys(RHYTHMS), on = onsets(rs[Math.floor(rnd() * 4)], meter), c = [];
   const shape = [[2,5,7,4],[0,4,5,2],[7,5,4,0],[4,2,5,7],[2,4,3,0]][Math.floor(rnd() * 5)]; let d = shape[0];
@@ -150,8 +151,8 @@ function compose(cue) {
       if (I.drum) { drumPart(id, role, L, ci, base, dyn, next); continue; }
       const last = ci === N - 1;
       if (role === "sing") {
-        const t = cue.tunes[cue.chapters[ci].tune || 0], notes = tuneNotes(t);
-        if (oct === null) { const ch0 = chordAt(cue, ci, 0), av = notes.reduce((a, n) => a + degPitch(ch0, n.d) * n.len, 0) / t.c.length; oct = Math.round((I.m - av) / 12) * 12; }
+        const t = cue.tunes[cue.chapters[ci].tune || 0], notes = tuneNotes(t); if (!notes.length) continue;
+        if (oct === null) { const ch0 = chordAt(cue, ci, 0), av = notes.reduce((a, n) => a + degPitch(ch0, n.d) * n.len, 0) / notes.reduce((a, n) => a + n.len, 0); oct = Math.round((I.m - av) / 12) * 12; }
         notes.forEach((n, k) => {
           const s = n.i * 2, bar = Math.floor(s / B), ch = chordAt(cue, ci, bar); let p = degPitch(ch, n.d);
           if (n.len >= 2 && s % half === 0) p = snap(ch, p); p += oct; while (p > I.hi) p -= 12; while (p < I.lo) p += 12;
@@ -303,6 +304,7 @@ function blankCue() { return { ...makeCue(RECIPES[3], false), title: "Untitled s
 function coach(cue) {
   const P = cue.parts, on = Object.keys(P).filter(k => P[k].lv.some(Boolean)), has = f => on.some(f), out = [];
   if (!on.length) return [{ say: "The stage is empty. Tap any instrument to bring it in, or start with one lonely voice.", add: "solocello" }];
+  if (cue.tunes.every(t => !tuneNotes(t).length)) out.push({ say: "Your tune is still empty. Open the Tune tab and draw, play or hum one." });
   if (!has(k => P[k].role === "sing")) out.push({ say: "Nobody is carrying the tune yet.", add: P.violins ? "horns" : "violins", role: "sing" });
   if (on.length > 1 && !has(k => IB[k].bass || k === "cellos")) out.push({ say: "Nothing is holding the floor, so it may sound thin.", add: "basses" });
   if (on.length > 2 && !has(k => ["hold","hit"].includes(P[k].role) && !IB[k].drum && !IB[k].bass)) out.push({ say: "There is no harmony underneath. A carpet would warm it up.", add: P.violas ? "cellos" : "violas", role: "hold" });

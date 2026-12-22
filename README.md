@@ -44,6 +44,8 @@ A cue is one plain JSON object, saved in `localStorage` under `underscore.v1`. V
 
 - **New lesson or scene**: add an entry to `RECIPES` in `js/theory.js`, and a drawing function of the same `film` name in `js/film.js`.
 - **New tune**: add a line to `TUNES`. The format is `height:length`, in half beats, over four bars.
+- **How a tune is stored**: `{ c, on }`, one slot per half beat over four bars. `c` is the height (0 is the home note, 7 the next one up, `null` is silence) and `on` is 1 where a note starts. Tunes a visitor keeps are in `localStorage` under `underscore.tunes`.
+- **Moving sections on the stage**: edit `SEATS` (angle, radius) and `RISE` (risers) at the top of `js/stage.js`. Names find their own free space.
 - **New feeling**: add to `FEELS` (a scale and two four-chord progressions).
 - **After changing files in `snd/` or `lib/`**: rename them, or lower the cache time in `vercel.json`, because browsers keep them for 30 days.
 
